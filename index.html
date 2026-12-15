@@ -26,6 +26,11 @@
   --tag-bg: rgba(255,255,255,0.06);
   --nav-h: 80px;
   --placeholder-accent: rgba(140,170,255,0.9);
+  /* The app's voice waves: Aurora when sending, Lagoon when asking */
+  --aurora-blue: #4A9BF7;
+  --aurora-violet: #C34AF7;
+  --lagoon-mint: #4EF2A6;
+  --lagoon-sky: #7CC4FA;
 }
 
 html {
@@ -66,26 +71,6 @@ body::before {
   z-index: 0;
 }
 
-/* ── AMBIENT GLOW ── */
-.glow {
-  position: fixed;
-  width: 600px;
-  height: 600px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255,255,255,0.035) 0%, transparent 70%);
-  top: -150px;
-  left: 50%;
-  transform: translateX(-50%);
-  pointer-events: none;
-  z-index: 0;
-  animation: glowPulse 6s ease-in-out infinite;
-}
-
-@keyframes glowPulse {
-  0%, 100% { opacity: 0.6; transform: translateX(-50%) scale(1); }
-  50% { opacity: 1; transform: translateX(-50%) scale(1.12); }
-}
-
 /* ── LAYOUT ── */
 .page {
   position: relative;
@@ -104,10 +89,20 @@ header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: var(--bg);
+  /* See-through, so the page slides under it without a seam */
+  background: rgba(17,17,17,0.74);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.3s ease, background-color 0.3s ease;
   animation: fadeDown 0.8s ease both;
   flex-wrap: wrap;
   gap: 16px;
+}
+
+header.scrolled {
+  background: rgba(17,17,17,0.86);
+  border-bottom-color: var(--border);
 }
 
 .logo-wrap {
@@ -172,6 +167,25 @@ header {
   color: var(--white);
 }
 
+/* The section you're in: a short line in the send colours */
+.nav-links a { position: relative; }
+
+.nav-links a::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -8px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--aurora-blue), var(--aurora-violet));
+  opacity: 0;
+  transform: scaleX(0.3);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.nav-links a.active::after { opacity: 1; transform: scaleX(1); }
+
 /* Mobile menu toggle */
 .nav-toggle {
   display: none;
@@ -224,7 +238,7 @@ input:focus-visible {
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 96px 24px 80px;
+  padding: clamp(40px, 8vh, 96px) 24px 80px;
   gap: 0;
   scroll-margin-top: var(--nav-h);
 }
@@ -235,7 +249,7 @@ input:focus-visible {
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: var(--dim);
-  margin-bottom: 32px;
+  margin-bottom: clamp(20px, 3.4vh, 32px);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -253,7 +267,7 @@ input:focus-visible {
 
 .headline {
   font-family: 'Bebas Neue', sans-serif;
-  font-size: clamp(48px, 9vw, 120px);
+  font-size: clamp(48px, min(9vw, 13vh), 120px);
   line-height: 0.92;
   letter-spacing: 0.02em;
   color: var(--white);
@@ -272,8 +286,8 @@ input:focus-visible {
   color: var(--dim);
   max-width: 460px;
   line-height: 1.7;
-  margin-top: 32px;
-  margin-bottom: 52px;
+  margin-top: clamp(20px, 3.1vh, 28px);
+  margin-bottom: 0;
   animation: fadeUp 1s 0.35s ease both;
 }
 
@@ -284,7 +298,7 @@ input:focus-visible {
   justify-content: center;
   flex-wrap: wrap;
   gap: 14px;
-  margin-top: 40px;
+  margin-top: clamp(18px, 2.8vh, 26px);
   animation: fadeUp 1s 0.65s ease both;
 }
 
@@ -355,21 +369,26 @@ input:focus-visible {
   min-height: 48px;
   margin-top: 16px;
   padding: 0 20px 0 8px;
-  border: 1px solid var(--border-strong);
+  /* A ring in the send colours: the demo is where the waves live */
+  border: 1px solid transparent;
   border-radius: 999px;
-  background: rgba(255,255,255,0.02);
+  background:
+    linear-gradient(var(--bg), var(--bg)) padding-box,
+    linear-gradient(90deg, rgba(74,155,247,0.75), rgba(195,74,247,0.75)) border-box;
   color: var(--white);
   font-size: 14px;
   font-weight: 500;
   letter-spacing: 0.02em;
   text-decoration: none;
-  transition: border-color 0.2s ease, background 0.2s ease;
+  transition: box-shadow 0.25s ease;
   animation: fadeUp 1s 0.75s ease both;
 }
 
 .demo-btn:hover {
-  border-color: rgba(255,255,255,0.35);
-  background: rgba(255,255,255,0.05);
+  background:
+    linear-gradient(#17151c, #17151c) padding-box,
+    linear-gradient(90deg, var(--aurora-blue), var(--aurora-violet)) border-box;
+  box-shadow: 0 0 30px -8px rgba(140,92,247,0.65);
 }
 
 .demo-btn-icon {
@@ -404,26 +423,92 @@ input:focus-visible {
 
 .demo-btn:hover .demo-btn-arrow { transform: translateX(3px); stroke: var(--white); }
 
-/* ── WAVEFORM ANIMATION ── */
-.waveform {
-  display: flex;
+/* ── THE VOICE: the app's own waves, live ── */
+/* Everything in the hero sits above the waves' light. */
+.hero > * { position: relative; z-index: 1; }
+
+.hero > .voice {
+  z-index: 0;
+  width: min(1280px, 100vw);
+  height: clamp(170px, 25vh, 230px);
+  margin-top: -18px;
+  pointer-events: none;
+  animation: fadeIn 1.4s 0.4s ease both;
+}
+
+.voice-waves {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The light the waves give off: purple while sending, Lagoon while asking. */
+.voice-light {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(1120px, 140vw);
+  height: 500px;
+  transform: translate(-50%, -50%);
+}
+
+.voice-light span {
+  position: absolute;
+  inset: 0;
+  transition: opacity 1.4s ease;
+}
+
+.voice-light .send {
+  background: radial-gradient(closest-side, rgba(108,78,247,0.3), rgba(74,155,247,0.1) 55%, transparent);
+}
+
+.voice-light .ask {
+  background: radial-gradient(closest-side, rgba(78,242,166,0.2), rgba(124,196,250,0.08) 55%, transparent);
+  opacity: 0;
+}
+
+.hero[data-voice="ask"] .voice-light .send { opacity: 0; }
+.hero[data-voice="ask"] .voice-light .ask { opacity: 1; }
+
+/* What's being said, lighting up word by word */
+.voice-said {
+  display: inline-flex;
   align-items: center;
-  gap: 4px;
-  height: 48px;
-  margin-bottom: 56px;
-  animation: fadeUp 1s 0.45s ease both;
+  gap: 12px;
+  min-height: 28px;
+  margin-top: -14px;
+  font-size: 18px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  color: var(--white);
+  animation: fadeUp 1s 0.55s ease both;
 }
 
-.bar {
-  width: 3px;
-  border-radius: 999px;
-  background: var(--white);
-  animation: wave var(--d, 1.2s) var(--delay, 0s) ease-in-out infinite alternate;
+.voice-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--aurora-violet);
+  box-shadow: 0 0 12px rgba(195,74,247,0.85);
+  transition: background-color 1.2s ease, box-shadow 1.2s ease;
 }
 
-@keyframes wave {
-  from { height: 6px; opacity: 0.15; }
-  to { height: var(--h, 36px); opacity: 0.9; }
+.hero[data-voice="ask"] .voice-dot {
+  background: var(--lagoon-mint);
+  box-shadow: 0 0 12px rgba(78,242,166,0.8);
+}
+
+.voice-words { transition: opacity 0.4s ease; }
+.voice-words.out { opacity: 0; }
+.voice-words .w { opacity: 0.28; transition: opacity 0.25s ease; }
+.voice-words .w.on { opacity: 1; }
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 /* ── TAGS ── */
@@ -432,8 +517,8 @@ input:focus-visible {
   gap: 10px;
   flex-wrap: wrap;
   justify-content: center;
-  animation: fadeUp 1s 0.55s ease both;
-  margin-bottom: 16px;
+  animation: fadeUp 1s 0.6s ease both;
+  margin-top: clamp(18px, 3vh, 30px);
 }
 
 .tag {
@@ -452,15 +537,6 @@ input:focus-visible {
 .tag:hover {
   border-color: rgba(255,255,255,0.3);
   color: var(--white);
-}
-
-/* ── HORIZONTAL RULE ── */
-.h-rule {
-  width: 1px;
-  height: 60px;
-  background: linear-gradient(to bottom, transparent, var(--border), transparent);
-  margin: 0 auto 48px;
-  animation: fadeUp 1s 0.4s ease both;
 }
 
 /* ── SECTION SHELL ── */
@@ -503,30 +579,28 @@ section.block {
   max-width: 640px;
 }
 
-/* ── PLACEHOLDER NOTE CHIP ── */
+/* ── MISSION LINE ── */
 .ph-note {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--placeholder-accent);
-  background: rgba(140,170,255,0.08);
-  border: 1px dashed rgba(140,170,255,0.35);
-  padding: 7px 14px;
-  border-radius: 8px;
-  margin-top: 18px;
+  position: relative;
+  display: block;
+  max-width: 520px;
+  margin-top: 26px;
+  padding: 2px 0 2px 22px;
+  font-size: 17px;
+  font-weight: 300;
+  line-height: 1.65;
+  color: rgba(255,255,255,0.88);
 }
 
 .ph-note::before {
   content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--placeholder-accent);
-  flex-shrink: 0;
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--aurora-blue), var(--aurora-violet));
 }
 
 /* ── ABOUT ── */
@@ -702,6 +776,7 @@ section.block {
 }
 
 .founder-social a {
+  color: var(--dim-2);
   width: 32px;
   height: 32px;
   border-radius: 8px;
@@ -710,10 +785,11 @@ section.block {
   align-items: center;
   justify-content: center;
   text-decoration: none;
-  transition: border-color 0.2s ease, background 0.2s ease;
+  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
 }
 
 .founder-social a:hover {
+  color: var(--white);
   border-color: var(--border-strong);
   background: rgba(255,255,255,0.05);
 }
@@ -721,7 +797,7 @@ section.block {
 .founder-social svg {
   width: 14px;
   height: 14px;
-  fill: var(--dim-2);
+  fill: currentColor;
 }
 
 /* ── CONTACT ── */
@@ -821,7 +897,7 @@ a.contact-item:hover .contact-value { color: var(--dim-2); }
   font-size: 14px;
   padding: 13px 16px;
   outline: none;
-  transition: border-color 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
   resize: vertical;
 }
 
@@ -832,7 +908,8 @@ a.contact-item:hover .contact-value { color: var(--dim-2); }
 
 .form-row input:focus,
 .form-row textarea:focus {
-  border-color: rgba(255,255,255,0.3);
+  border-color: rgba(195,74,247,0.55);
+  box-shadow: 0 0 0 3px rgba(124,92,247,0.16);
 }
 
 .form-submit {
@@ -975,7 +1052,9 @@ footer {
   }
 
   section.block { padding: 64px 20px; }
-  .hero { padding: 64px 20px 56px; }
+  .hero { padding: 56px 20px 56px; }
+  .hero > .voice { height: 190px; }
+  .voice-said { font-size: 16px; }
 
   .founders-grid { grid-template-columns: 1fr; }
   .purpose-grid { grid-template-columns: 1fr; }
@@ -988,6 +1067,14 @@ footer {
   .logo-icon { height: 20px; width: 20px; }
 }
 
+/* Shorter laptop screens: a slimmer band, so the buttons stay in view */
+@media (max-height: 760px) and (min-width: 721px) {
+  .hero { padding-top: clamp(28px, 6vh, 48px); }
+  .headline { font-size: clamp(48px, min(9vw, 12vh), 120px); }
+  .hero > .voice { height: 150px; margin-top: -12px; }
+  .tags { margin-top: 14px; }
+}
+
 @media (max-width: 480px) {
   .hero-cta { flex-direction: column; width: 100%; max-width: 320px; }
   .store-soon, .waitlist-btn { width: 100%; justify-content: center; }
@@ -995,13 +1082,11 @@ footer {
   .headline { font-size: clamp(40px, 13vw, 60px); }
   .motto { font-size: 14px; }
   .section-title { font-size: clamp(30px, 9vw, 40px); }
-  .waveform { gap: 3px; height: 38px; }
+  .hero > .voice { height: 170px; }
 }
 </style>
 </head>
 <body>
-
-<div class="glow"></div>
 
 <div class="page">
 
@@ -1038,7 +1123,7 @@ alt="VoiceCheq V mark"
 
 <!-- HERO -->
 <main id="top">
-<section class="hero" id="hero">
+<section class="hero" id="hero" data-voice="send">
 
   <div class="eyebrow">The future of payments</div>
 
@@ -1051,28 +1136,12 @@ alt="VoiceCheq V mark"
     A single spoken command to send money — built for the fintechs, banks, and platforms moving money next.
   </p>
 
-  <div class="h-rule"></div>
-
-  <!-- Animated waveform -->
-  <div class="waveform" aria-hidden="true">
-    <div class="bar" style="--h:14px; --d:1.1s; --delay:0.0s"></div>
-    <div class="bar" style="--h:26px; --d:1.3s; --delay:0.1s"></div>
-    <div class="bar" style="--h:38px; --d:1.0s; --delay:0.2s"></div>
-    <div class="bar" style="--h:44px; --d:1.4s; --delay:0.0s"></div>
-    <div class="bar" style="--h:32px; --d:0.9s; --delay:0.3s"></div>
-    <div class="bar" style="--h:20px; --d:1.2s; --delay:0.1s"></div>
-    <div class="bar" style="--h:40px; --d:1.5s; --delay:0.2s"></div>
-    <div class="bar" style="--h:48px; --d:1.1s; --delay:0.0s"></div>
-    <div class="bar" style="--h:36px; --d:1.3s; --delay:0.4s"></div>
-    <div class="bar" style="--h:22px; --d:1.0s; --delay:0.1s"></div>
-    <div class="bar" style="--h:14px; --d:1.2s; --delay:0.3s"></div>
-    <div class="bar" style="--h:30px; --d:1.4s; --delay:0.2s"></div>
-    <div class="bar" style="--h:42px; --d:0.9s; --delay:0.0s"></div>
-    <div class="bar" style="--h:48px; --d:1.1s; --delay:0.1s"></div>
-    <div class="bar" style="--h:34px; --d:1.3s; --delay:0.4s"></div>
-    <div class="bar" style="--h:18px; --d:1.0s; --delay:0.2s"></div>
-    <div class="bar" style="--h:10px; --d:1.2s; --delay:0.3s"></div>
+  <!-- The app's voice waves, live -->
+  <div class="voice" aria-hidden="true">
+    <div class="voice-light"><span class="send"></span><span class="ask"></span></div>
+    <canvas class="voice-waves" id="voiceWaves"></canvas>
   </div>
+  <p class="voice-said" aria-hidden="true"><span class="voice-dot"></span><span class="voice-words" id="voiceSaid"><span class="w on">“Send</span> <span class="w on">Alex</span> <span class="w on">$20</span> <span class="w on">for</span> <span class="w on">lunch”</span></span></p>
 
   <!-- Target verticals -->
   <div class="tags">
@@ -1338,8 +1407,10 @@ alt="VoiceCheq V mark"
     return document.getElementById(id);
   });
   var navLinks = document.querySelectorAll('.nav-links a[href^="#"]');
+  var headerEl = document.querySelector('header');
 
   function setActive() {
+    if (headerEl) headerEl.classList.toggle('scrolled', window.scrollY > 4);
     var scrollPos = window.scrollY + 140;
     var currentId = null;
     sections.forEach(function (sec) {
@@ -1415,6 +1486,243 @@ alt="VoiceCheq V mark"
         submitBtn.disabled = false;
       });
   });
+})();
+</script>
+
+<script>
+/* VoiceCheq's voice waves: the app's own drawing code (voiceWaves.js), unchanged. */
+function VoiceWaves(canvas, opts) {
+  opts = opts || {};
+  var ctx = canvas.getContext('2d');
+  // Hues (degrees) the colours drift between, slowly, like turning a dial.
+  var PALETTES = {
+    aurora:   { from: 212, to: 282, sat: 92, light: 63 },  // blue ↔ violet
+    twilight: { from: 248, to: 318, sat: 88, light: 64 },  // indigo ↔ magenta
+    lagoon:   { from: 152, to: 206, sat: 88, light: 62 },  // mint ↔ sky blue: asking for money
+  };
+  // How tall the waves stand, and how fast they move, in each mode.
+  var HEIGHT = { off: 0, greeting: 0.3, listening: 0.55, speaking: 0.95 };
+  var SPEED  = { off: 0.7, greeting: 0.75, listening: 1, speaking: 1.55 };
+  // Five lines: k = crests across the width, w = drift speed (direction by
+  // sign), amp = share of the height, hue = where in the colour range it sits.
+  var LINES = [
+    { k: 1.05, w: -0.85, amp: 0.72, width: 1.1, alpha: 0.42, hue: 0.62, breathe: 0.55 },
+    { k: 2.65, w:  1.15, amp: 0.42, width: 1.0, alpha: 0.38, hue: 0.92, breathe: 2.05 },
+    { k: 2.15, w:  2.25, amp: 0.6,  width: 1.3, alpha: 0.55, hue: 0.78, breathe: 1.65 },
+    { k: 1.7,  w: -1.35, amp: 0.8,  width: 1.6, alpha: 0.72, hue: 0.36, breathe: 1.25 },
+    { k: 1.25, w:  1.7,  amp: 1,    width: 2.6, alpha: 0.95, hue: 0,    breathe: 0.85 },
+  ];
+  var POINTS = 96;
+  var pal = PALETTES[opts.palette] || PALETTES.aurora;
+  // The colours on screen, sliding toward pal (so a new palette turns like a dial).
+  function copy(p) { return { from: p.from, to: p.to, sat: p.sat, light: p.light }; }
+  var cur = copy(pal);
+  var look = opts.style === 'silk' ? 'silk' : 'lines';
+  var calm = !!opts.reduced;
+  var mode = 'off', height = 0, speed = SPEED.off, t = Math.random() * 100, flutter = 0;
+  var W = 0, H = 0, dpr = 1, raf = 0, last = 0;
+
+  function size() {
+    dpr = Math.min(window.devicePixelRatio || 1, 3);
+    W = canvas.clientWidth; H = canvas.clientHeight;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  }
+  function hueAt(offset) {
+    // Each line wanders through the range at its own pace and position.
+    var m = 0.5 + 0.5 * Math.sin(t * (calm ? 0.05 : 0.2) + offset * Math.PI * 2);
+    return cur.from + (cur.to - cur.from) * m;
+  }
+  function color(h, a) { return 'hsla(' + h.toFixed(1) + ',' + cur.sat.toFixed(1) + '%,' + cur.light.toFixed(1) + '%,' + a.toFixed(3) + ')'; }
+  // Ends pinned to the middle line, as in the reference.
+  function envelope(x) { return Math.pow(Math.sin(Math.PI * x), 1.4); }
+  // Cheap smooth wobble in [-1, 1], for speech-like energy.
+  function wobble(x) { return (Math.sin(x * 1.7) + Math.sin(x * 2.9 + 1.3) + Math.sin(x * 4.3 + 2.1)) / 3; }
+
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    if (W === 0 || H === 0) return;
+    var cy = H / 2, maxA = H * 0.42, live = height + flutter;
+    ctx.globalCompositeOperation = 'lighter';
+    // A soft light behind the lines, brighter as they rise: an oval that
+    // fades out before the edges, so the canvas never shows as a box.
+    var r = H * 0.48;
+    ctx.save();
+    ctx.translate(W / 2, cy);
+    ctx.scale((W * 0.46) / r, 1);
+    var g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+    g.addColorStop(0, color(hueAt(0.25), 0.22 * Math.min(1, live)));
+    g.addColorStop(0.55, color(hueAt(0.25), 0.07 * Math.min(1, live)));
+    g.addColorStop(1, color(hueAt(0.25), 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(-r, -r, 2 * r, 2 * r);
+    ctx.restore();
+
+    for (var n = 0; n < LINES.length; n++) {
+      var L = LINES[n];
+      var breathe = 0.62 + 0.38 * Math.sin(t * L.breathe + L.hue * 7);
+      var a = maxA * live * L.amp * breathe;
+      var h1 = hueAt(L.hue), h2 = hueAt(L.hue + 0.3);
+      var grad = ctx.createLinearGradient(0, 0, W, 0);
+      grad.addColorStop(0, color(h1, 0));
+      grad.addColorStop(0.14, color(h1, L.alpha));
+      grad.addColorStop(0.86, color(h2, L.alpha));
+      grad.addColorStop(1, color(h2, 0));
+      var ys = [];
+      for (var i = 0; i <= POINTS; i++) {
+        var x = i / POINTS;
+        ys.push(cy + a * envelope(x) * Math.sin(2 * Math.PI * L.k * x - L.w * t));
+      }
+      var path = new Path2D();
+      path.moveTo(0, ys[0]);
+      for (var j = 1; j <= POINTS; j++) path.lineTo((j / POINTS) * W, ys[j]);
+      if (look === 'silk') {
+        // A ribbon: the line and a flatter echo of it, filled faintly.
+        var ribbon = new Path2D(path);
+        for (var k = POINTS; k >= 0; k--) ribbon.lineTo((k / POINTS) * W, cy - (ys[k] - cy) * 0.25);
+        ribbon.closePath();
+        ctx.globalAlpha = 0.16;
+        ctx.fillStyle = grad;
+        ctx.fill(ribbon);
+      }
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.strokeStyle = grad;
+      ctx.globalAlpha = 0.14;            // the glow around each line
+      ctx.lineWidth = L.width * 5;
+      ctx.stroke(path);
+      ctx.globalAlpha = 1;               // the line itself
+      ctx.lineWidth = L.width;
+      ctx.stroke(path);
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  function frame(now) {
+    var dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
+    last = now;
+    var target = HEIGHT[mode] || 0;
+    var k = 1 - Math.exp(-dt / (mode === 'off' ? 0.35 : 0.22));
+    height += (target - height) * k;
+    speed += ((calm ? 0.35 : 1) * SPEED[mode] - speed) * k;
+    // While VoiceCheq speaks, the lines pulse a little, like syllables.
+    var fTarget = mode === 'speaking' && !calm ? 0.16 * wobble(t * 3.1) : 0;
+    flutter += (fTarget - flutter) * k;
+    var kc = 1 - Math.exp(-dt / 0.5);
+    cur.from += (pal.from - cur.from) * kc; cur.to += (pal.to - cur.to) * kc;
+    cur.sat += (pal.sat - cur.sat) * kc;    cur.light += (pal.light - cur.light) * kc;
+    t += dt * speed * 1.6;
+    draw();
+    if (mode === 'off' && height < 0.004) {
+      height = 0; flutter = 0; raf = 0; last = 0;
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (opts.onStopped) opts.onStopped();
+      return;
+    }
+    raf = requestAnimationFrame(frame);
+  }
+  function wake() { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } }
+
+  size();
+  // Resizing clears the canvas; redraw it only if lines are showing (a settled 'off' stays blank).
+  if (window.ResizeObserver) new ResizeObserver(function () { size(); if (!raf && height > 0) draw(); }).observe(canvas);
+  else window.addEventListener('resize', size);
+
+  return {
+    set: function (m) { if (HEIGHT[m] === undefined) return; mode = m; if (m !== 'off') wake(); else if (raf === 0 && height > 0) wake(); },
+    // While the waves are down, a new palette is simply in place for next time.
+    palette: function (p) { if (!PALETTES[p]) return; pal = PALETTES[p]; if (!raf) cur = copy(pal); },
+    style: function (s) { look = s === 'silk' ? 'silk' : 'lines'; },
+    reduced: function (r) { calm = !!r; },
+    mode: function () { return mode; },
+  };
+}
+</script>
+
+<script>
+// ── The voice in the hero ──
+// The app's waves say a few things, word by word: purple while sending,
+// Lagoon while asking, as in the app. They only draw while the hero is on screen.
+(function () {
+  var hero = document.getElementById('hero');
+  var canvas = document.getElementById('voiceWaves');
+  var words = document.getElementById('voiceSaid');
+  if (!hero || !canvas || !words || !canvas.getContext || typeof VoiceWaves !== 'function') return;
+
+  var LINES = [
+    { kind: 'send', palette: 'aurora', text: 'Send Alex $20 for lunch' },
+    { kind: 'ask', palette: 'lagoon', text: 'Ask Sarah for $15' },
+    { kind: 'send', palette: 'aurora', text: 'Send Sarah $8 for coffee' }
+  ];
+  var WORD_MS = 280;   // one word after another, about the pace of speech
+  var HOLD_MS = 3200;  // how long a line stays once it's said
+  var FADE_MS = 450;
+
+  var motion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var calm = !!(motion && motion.matches);
+  var waves;
+  try { waves = VoiceWaves(canvas, { palette: 'aurora', style: 'lines', reduced: calm }); } catch (e) { return; }
+
+  var at = 0, timers = [], running = false, onScreen = false;
+  function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+  function halt() { timers.forEach(clearTimeout); timers = []; running = false; }
+
+  function write(line, lit) {
+    var parts = line.text.split(' ');
+    words.textContent = '';
+    parts.forEach(function (p, i) {
+      var w = document.createElement('span');
+      w.className = lit ? 'w on' : 'w';
+      w.textContent = (i === 0 ? '\u201C' : '') + p + (i === parts.length - 1 ? '\u201D' : '');
+      if (i) words.appendChild(document.createTextNode(' '));
+      words.appendChild(w);
+    });
+    hero.setAttribute('data-voice', line.kind);
+    waves.palette(line.palette);
+  }
+
+  function say() {
+    write(LINES[at], false);
+    words.classList.remove('out');
+    waves.set('speaking');
+    var ws = words.querySelectorAll('.w');
+    Array.prototype.forEach.call(ws, function (w, i) {
+      later(function () { w.classList.add('on'); }, 150 + i * WORD_MS);
+    });
+    var said = 150 + ws.length * WORD_MS;
+    later(function () { waves.set('listening'); }, said + 300);
+    later(function () { words.classList.add('out'); waves.set('greeting'); }, said + HOLD_MS);
+    later(function () { at = (at + 1) % LINES.length; say(); }, said + HOLD_MS + FADE_MS);
+  }
+
+  function start() {
+    if (running) return;
+    running = true;
+    if (calm) { write(LINES[0], true); words.classList.remove('out'); waves.set('listening'); return; }
+    waves.set('greeting');
+    later(say, 650);
+  }
+  function rest() { halt(); waves.set('off'); }
+
+  // The words wait, dim, until they're said.
+  if (!calm) write(LINES[0], false);
+
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (entries) {
+      onScreen = entries[entries.length - 1].isIntersecting;
+      if (onScreen && !document.hidden) start(); else rest();
+    }, { threshold: 0.05 }).observe(canvas);
+  } else { onScreen = true; start(); }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) rest(); else if (onScreen) start();
+  });
+
+  if (motion) {
+    var changed = function (e) { calm = e.matches; waves.reduced(calm); halt(); if (onScreen) start(); };
+    if (motion.addEventListener) motion.addEventListener('change', changed);
+    else if (motion.addListener) motion.addListener(changed);
+  }
 })();
 </script>
 
