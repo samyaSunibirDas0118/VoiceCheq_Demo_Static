@@ -553,10 +553,9 @@ a.brand:hover .brand-name { opacity: .8; }
 .ccard .waits{font-size:11px;color:var(--app-sky);margin:-12px 0 14px;text-align:center;max-width:260px;line-height:16px}
 .vnbtn{display:flex;align-items:center;gap:8px;border:1px solid var(--app-border);border-radius:999px;padding:10px 16px;margin:0 0 16px;font-size:13px;font-weight:600}
 .ptrack{width:100%;height:2px;background:var(--app-border);border-radius:1px;margin:22px 0 12px;overflow:hidden}
-.pbar{height:100%;width:0;background:var(--app-white);border-radius:1px}
+/* the bar fills in the waves' colours: blue to violet for a payment, mint to sky blue for an ask */
+.pbar{height:100%;width:0;background:#4A9BF7;border-radius:1px}
 .ccard.ask .pbar{background:var(--app-mint)}
-.pbar.go{width:100%;transition:width 3s linear}
-.ccard.ask .pbar.go{background:var(--app-sky);transition:width 3s linear,background-color 3s linear}
 .waitT{font-size:13px;color:var(--app-muted);margin-bottom:16px;text-align:center;font-variant-numeric:tabular-nums;min-height:18px}
 .cbtn2{align-self:stretch;background:var(--app-white);color:#0A0A0A;border-radius:999px;padding:14px 0;text-align:center;font-size:15px;font-weight:700;cursor:pointer}
 .nowbtn{margin-top:6px;padding:10px 24px;color:var(--app-muted);font-size:13px;font-weight:600;cursor:pointer}
@@ -1479,7 +1478,8 @@ async function countdown(t, kind, voice) {
   for (let n = 3; n > 0; n--) {
     const f = (4 - n) / 3;
     bar.style.width = (f * 100).toFixed(1) + '%';
-    if (kind === 'ask') bar.style.backgroundColor = mix('#4EF2A6', '#7CC4FA', f);   // mint to sky blue, as the waves
+    // in the waves' colours: an ask from mint to sky blue (Lagoon), a payment from blue to violet (Aurora)
+    bar.style.backgroundColor = kind === 'ask' ? mix('#4EF2A6', '#7CC4FA', f) : mix('#4A9BF7', '#C34AF7', f);
     wait.textContent = [`${what} in ${n}`, voice ? 'Say “cancel” to stop' : ''].filter(Boolean).join(' · ');
     if (await W(t, 1000, q('now'))) break;
   }
